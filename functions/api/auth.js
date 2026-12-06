@@ -1,6 +1,6 @@
 import { createClient } from '@libsql/client/web';
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 
 const SESSION_COOKIE = 'ph_session';
 const SESSION_DAYS = 30;
