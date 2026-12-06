@@ -594,9 +594,6 @@
     attachThreadHandlers();
     attachTopReplyForm();
 
-        attachThreadHandlers();
-    attachTopReplyForm();
-
     // --- APPLY LOCKDOWN TO FORUM THREAD ---
     fetch('/api/lockdown-status').then(r => r.json()).then(data => {
       if (data.lockdown === '1') {
