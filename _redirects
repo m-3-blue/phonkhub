@@ -1,12 +1,2 @@
-/signup /signup.html 200
-/login /login.html 200
-/edit-profile /edit-profile.html 200
-/forums /forums.html 200
-/library /library.html 200
-/about /about.html 200
-/download /download.html 200
-/forums/new /forum-new.html 200
-/forums/thread-:id /forum-thread.html 200
 /forums/:slug /forum-category.html 200
 /track/:youtube_id /track.html 200
-/@:username /profile.html 200
