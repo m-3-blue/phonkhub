@@ -17,7 +17,7 @@ export async function onRequest(context) {
   const isBot = BOT_REGEX.test(ua);
 
   // 1. /track/:youtube_id
-  const trackMatch = path.match(/^\/track\/([^/]+)$/);
+const trackMatch = path.match(/^\/track\/([^/]+)\/?$/);
   if (trackMatch) {
     if (isBot) {
       const shareUrl = new URL('/api/track-share', url.origin);
@@ -33,7 +33,7 @@ export async function onRequest(context) {
   }
 
   // 3. /forums/thread-:id
-  const threadMatch = path.match(/^\/forums\/thread-([^/]+)$/);
+const threadMatch = path.match(/^\/forums\/thread-([^/]+)\/?$/);
   if (threadMatch) {
     if (isBot) {
       const shareUrl = new URL('/api/forum-share', url.origin);
@@ -49,7 +49,7 @@ export async function onRequest(context) {
   }
 
   // 5. /forums/:slug
-  const categoryMatch = path.match(/^\/forums\/([^/]+)$/);
+const categoryMatch = path.match(/^\/forums\/([^/]+)\/?$/);
   if (categoryMatch) {
     return serveHtml(env, url.origin, '/forum-category');
   }
