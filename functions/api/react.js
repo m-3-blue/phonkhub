@@ -1,4 +1,4 @@
-import { createClient } from '@libsql/client';
+import { createClient } from '@libsql/client/web';
 
 const SESSION_COOKIE = 'ph_session';
 
@@ -108,7 +108,7 @@ async function getReactionsFor(client, targetType, targetIds, currentUserId) {
   return output;
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   // 1. BULLETPROOF CORS SETUP
   const origin = req.headers.origin;
 
@@ -231,3 +231,6 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Server error' });
   }
 }
+
+import { createVercelAdapter } from '../_adapter.js';
+export const onRequest = createVercelAdapter(handler);
