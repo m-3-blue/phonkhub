@@ -566,7 +566,10 @@
         });
         
         loadNotifications();
-        setInterval(loadNotifications, 30000);
+        setInterval(() => {
+  if (document.hidden) return;
+  loadNotifications();
+}, 60000);
       } catch (err) {}
     })();
   </script>

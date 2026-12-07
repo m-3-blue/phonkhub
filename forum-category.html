@@ -618,7 +618,10 @@
         } catch (err) {}
       }
       markReadBtn.addEventListener('click', async function() { await fetch('/api/notifications?action=read-all', { method: 'POST' }); loadNotifications(); });
-      loadNotifications(); setInterval(loadNotifications, 30000);
+      loadNotifications(); setInterval(() => {
+  if (document.hidden) return;
+  loadNotifications();
+}, 60000);
     } catch (err) {}
   })();
 </script>
