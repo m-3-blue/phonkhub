@@ -13,6 +13,30 @@ export function createVercelAdapter(handler) {
       }
     }
 
+    // Build Node-style res object early so CORS headers are ready
+    const responseHeaders = new Headers();
+    let statusCode = 200;
+    let responseBody = null;
+    let ended = false;
+
+    // Global CORS for Capacitor (Android/iOS) and Tauri (Windows) WebViews
+    const origin = request.headers.get('origin') || '';
+    if (
+      origin === 'https://phonkhub.online' ||
+      origin === 'capacitor://localhost' ||
+      origin === 'http://tauri.localhost' ||
+      origin.startsWith('http://localhost') ||
+      origin.startsWith('https://localhost')
+    ) {
+      responseHeaders.set('Access-Control-Allow-Origin', origin);
+      responseHeaders.set('Access-Control-Allow-Credentials', 'true');
+      responseHeaders.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+      responseHeaders.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: responseHeaders });
+      }
+    }
+
     // Parse query params
     const query = Object.fromEntries(url.searchParams.entries());
 
@@ -47,12 +71,6 @@ export function createVercelAdapter(handler) {
       rawRequest: request,
       cfEnv: env,
     };
-
-    // Build Node-style res object
-    const responseHeaders = new Headers();
-    let statusCode = 200;
-    let responseBody = null;
-    let ended = false;
 
     const res = {
       setHeader(name, value) {
@@ -94,6 +112,16 @@ export function createVercelAdapter(handler) {
     };
 
     await handler(req, res);
+
+    // Ensure CORS headers aren't overwritten with '*' when credentials/origin are used
+    if (
+      origin === 'https://phonkhub.online' ||
+      origin === 'capacitor://localhost' ||
+      origin === 'http://tauri.localhost'
+    ) {
+      responseHeaders.set('Access-Control-Allow-Origin', origin);
+      responseHeaders.set('Access-Control-Allow-Credentials', 'true');
+    }
 
     return new Response(responseBody, {
       status: statusCode,
