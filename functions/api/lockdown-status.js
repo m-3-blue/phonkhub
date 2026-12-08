@@ -37,6 +37,7 @@ async function handler(req, res) {
   try {
     const result = await client.execute("SELECT value FROM site_settings WHERE key = 'lockdown'");
     const isLocked = result.rows.length > 0 ? result.rows[0].value : '0';
+    res.setHeader('Cache-Control', 'public, max-age=15, s-maxage=30, stale-while-revalidate=60');
     return res.status(200).json({ lockdown: isLocked });
   } catch (err) {
     return res.status(200).json({ lockdown: '0' }); 

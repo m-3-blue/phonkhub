@@ -8,7 +8,6 @@ function getClient() {
 }
 
 async function handler(req, res) {
-  // 1. BULLETPROOF CORS SETUP
   const origin = req.headers.origin;
 
   if (
@@ -18,9 +17,7 @@ async function handler(req, res) {
     origin.includes('localhost') || 
     origin.includes('127.0.0.1') || 
     origin === 'http://tauri.localhost' || 
-    origin === 'capacitor://localhost' ||
-    origin === 'https://o-phonkhub.vercel.app' ||
-    origin === 'https://phonkhub.vercel.app'
+    origin === 'capacitor://localhost'
   ) {
     res.setHeader('Access-Control-Allow-Origin', '*');
   } else {
@@ -31,7 +28,6 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
-  // 2. Handle preflight requests
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
@@ -43,13 +39,8 @@ async function handler(req, res) {
   const client = getClient();
 
   try {
-    // 3. Get all tracks - Ordered by position
     const tracksResult = await client.execute('SELECT * FROM tracks ORDER BY position ASC');
-    
-    // 4. Get all track categories
     const catsResult = await client.execute('SELECT * FROM track_categories ORDER BY position ASC');
-
-    // 5. Get scores (aggregate votes)
     const scoresResult = await client.execute(`
       SELECT track_id, SUM(value) as score 
       FROM votes 
@@ -60,6 +51,9 @@ async function handler(req, res) {
     scoresResult.rows.forEach(function(row) {
       scores[row.track_id] = Number(row.score);
     });
+
+    // Edge cache for 20s so new tracks/votes appear almost immediately while cutting Function invocations by ~95%
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=20, stale-while-revalidate=40');
 
     return res.status(200).json({
       tracks: tracksResult.rows,

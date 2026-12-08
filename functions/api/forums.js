@@ -54,7 +54,6 @@ function getSessionToken(req) {
 }
 
 async function handler(req, res) {
-  // 1. BULLETPROOF CORS SETUP
   const origin = req.headers.origin;
 
   if (
@@ -64,9 +63,7 @@ async function handler(req, res) {
     origin.includes('localhost') || 
     origin.includes('127.0.0.1') || 
     origin === 'http://tauri.localhost' || 
-    origin === 'capacitor://localhost' ||
-    origin === 'https://o-phonkhub.vercel.app' ||
-    origin === 'https://phonkhub.vercel.app'
+    origin === 'capacitor://localhost'
   ) {
     res.setHeader('Access-Control-Allow-Origin', '*');
   } else {
@@ -77,7 +74,6 @@ async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
-  // 2. Handle preflight
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
@@ -96,9 +92,10 @@ async function handler(req, res) {
 
     const action = req.query.action;
 
-    // -------- LIST ALL GROUPS (NEW) --------
+    // -------- LIST ALL GROUPS --------
     if (action === 'groups') {
       const result = await client.execute('SELECT * FROM forum_groups ORDER BY position ASC');
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
       return res.status(200).json({ groups: result.rows });
     }
 
@@ -116,6 +113,7 @@ async function handler(req, res) {
         ORDER BY c.position ASC
       `);
 
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
       return res.status(200).json({ categories: result.rows });
     }
 
@@ -147,6 +145,7 @@ async function handler(req, res) {
         args: [category.id],
       });
 
+      res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
       return res.status(200).json({
         category,
         threads: threadsResult.rows,
@@ -251,6 +250,12 @@ async function handler(req, res) {
             userVotes[v.target_type + ':' + v.target_id] = Number(v.value);
           }
         }
+      }
+
+      if (token) {
+        res.setHeader('Cache-Control', 'private, no-cache');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30');
       }
 
       return res.status(200).json({
