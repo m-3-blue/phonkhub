@@ -814,6 +814,11 @@
     gap: 0.5rem !important; /* Space between icon and text */
   }
 
+  .save-btn.saved {
+    border-color: var(--red) !important;
+    color: var(--red) !important;
+  }
+
   .save-btn svg {
     width: 15px;
     height: 15px;
@@ -847,6 +852,7 @@
     pointer-events: none;
   }
 </style>
+<link rel="stylesheet" href="/css/search.css" />
 </head>
 
 <body>
@@ -860,7 +866,10 @@
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>
         </a>
       </div>
-      <div></div>
+      <label class="search-box" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
+        <input type="search" placeholder="Search tracks" aria-label="Search tracks" data-search-scope="tracks" />
+      </label>
       <div class="header-actions" id="headerActions"></div>
     </div>
 
@@ -1681,24 +1690,48 @@ l.parentNode.insertBefore(s, l);
       try {
         var res = await fetch('/api/playlists?action=status&track_id=' + window.currentTrackId, { credentials: 'include' });
         var data = await res.json();
-        
-        if (!data.playlists || data.playlists.length === 0) {
-          list.innerHTML = '<div style="padding: 1rem; text-align: center; color: #666; font-size: 0.8rem;">No playlists yet. Create one below!</div>';
-          return;
+        var playlists = data.playlists || [];
+
+        updateSaveButton(playlists);
+
+        if (playlists.length === 0) {
+          list.innerHTML = currentUser
+            ? '<div style="padding: 1rem; text-align: center; color: #666; font-size: 0.8rem;">No playlists yet. Create one below!</div>'
+            : '<div style="padding: 1rem; text-align: center; color: #666; font-size: 0.8rem;">Log in to save this track to a playlist.</div>';
+          return playlists;
         }
 
-        list.innerHTML = data.playlists.map(function(p) {
+        list.innerHTML = playlists.map(function(p) {
           var checked = p.has_track ? 'checked' : '';
+          var locked = p.has_track && !p.can_remove;
+          var ownerName = esc(p.owner_username || 'unknown');
+          var ownerLine = p.is_owner
+            ? '<span style="font-size:0.62rem;color:#666;display:block;">Your playlist</span>'
+            : '<span style="font-size:0.62rem;color:#666;display:block;">by @' + ownerName + '</span>';
+          var lockedNote = locked
+            ? '<span style="font-size:0.6rem;color:#8a6a3a;display:block;">Added by @' + esc(p.added_by_username || p.owner_username || 'unknown') + '</span>'
+            : '';
+
           return `
-            <label class="playlist-checkbox-row">
-              <input type="checkbox" ${checked} onchange="togglePlaylistTrack(${p.id}, this.checked)">
-              <span class="playlist-checkbox-name">${p.name}</span>
+            <label class="playlist-checkbox-row" style="${locked ? 'opacity:0.7;' : ''}">
+              <input type="checkbox" ${checked} ${locked ? 'disabled' : ''} onchange="togglePlaylistTrack(${p.id}, this.checked)">
+              <span class="playlist-checkbox-name">${esc(p.name)}${ownerLine}${lockedNote}</span>
             </label>
           `;
         }).join('');
+
+        return playlists;
       } catch (err) {
         list.innerHTML = '<div style="color: #ff5555; padding: 1rem; text-align: center;">Error loading playlists</div>';
+        return null;
       }
+    }
+
+    function updateSaveButton(playlists) {
+      var saveBtn = document.getElementById('saveBtn');
+      if (!saveBtn) return;
+      var hasTrack = (playlists || []).some(function (p) { return p.has_track; });
+      saveBtn.classList.toggle('saved', hasTrack);
     }
 
     async function togglePlaylistTrack(playlistId, isAdding) {
@@ -1709,32 +1742,41 @@ l.parentNode.insertBefore(s, l);
           credentials: 'include',
           body: JSON.stringify({ playlist_id: playlistId, track_id: window.currentTrackId })
         });
-        if (!res.ok) throw new Error('Failed to update');
-        
-        var saveBtn = document.getElementById('saveBtn');
-        if (isAdding) {
-          saveBtn.style.borderColor = 'var(--red)';
-          saveBtn.style.color = 'var(--red)';
-        }
+        var data = await res.json().catch(function() { return {}; });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        if (!res.ok) throw new Error(data.error || 'Failed to update');
+
+        await loadModalPlaylists();
       } catch (err) {
         alert(err.message);
+        loadModalPlaylists();
       }
     }
 
     // Create new playlist from modal
     document.getElementById('modalCreateBtn').addEventListener('click', async function() {
+      if (!currentUser) {
+        window.location.href = '/login';
+        return;
+      }
+
       var name = prompt("Enter a name for your new playlist:");
       if (!name || name.trim() === '') return;
 
       try {
-        await fetch('/api/playlists?action=create', {
+        var res = await fetch('/api/playlists?action=create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'include',
           body: JSON.stringify({ name: name.trim() })
         });
-        loadModalPlaylists(); // Refresh the list
-      } catch (err) {}
+        var data = await res.json().catch(function() { return {}; });
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        if (!res.ok) throw new Error(data.error || 'Could not create playlist');
+        await loadModalPlaylists(); // Refresh the list
+      } catch (err) {
+        alert(err.message || 'Could not create playlist');
+      }
     });
 
     // Modal open/close handlers
@@ -1744,5 +1786,7 @@ l.parentNode.insertBefore(s, l);
     });
   </script>
 
+<script src="/js/search-clear.js" defer></script>
+<script src="/js/search.js" defer></script>
 </body>
 </html>

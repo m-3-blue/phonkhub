@@ -543,6 +543,7 @@
     pointer-events: none;
   }
 </style>
+<link rel="stylesheet" href="/css/search.css" />
 </head>
 
 <body>
@@ -558,7 +559,7 @@
       </div>
       <label class="search-box" role="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-        <input type="search" placeholder="Search PhonkHub" aria-label="Search tracks" readonly onfocus="this.blur()" />
+        <input type="search" placeholder="Search PhonkHub" aria-label="Search tracks" data-search-scope="tracks" />
       </label>
       <div class="header-actions" id="headerActions"></div>
     </div>
@@ -845,5 +846,7 @@ s0.parentNode.insertBefore(s1,s0);
       .catch(err => console.error('Lockdown check failed:', err));
   </script>
 
+<script src="/js/search-clear.js" defer></script>
+<script src="/js/search.js" defer></script>
 </body>
 </html>

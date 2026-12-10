@@ -5,7 +5,8 @@
   "description": "Official PhonkHub: Goon to the moon!",
   "main": "index.html",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "npx wrangler pages dev . --port 8788 --compatibility-flags=nodejs_compat"
   },
   "repository": {
     "type": "git",

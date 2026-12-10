@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playlist — PhonkHub</title>
+<meta name="description" content="A shared PhonkHub playlist." />
+<link rel="icon" type="image/png" href="https://ei.phncdn.com/www-static/favicon.ico?cache=2026050702">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@300;400&display=swap" rel="stylesheet">
+
+<style>
+  :root { --red: #ff9900; --red-dim: #cb7603; --white: #f0ece4; --gray: #888; --border: #222; }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; color: var(--white); font-family: 'Barlow', sans-serif; min-height: 100vh; }
+
+  header { position: relative; background: #050505; border-bottom: 1px solid #242424; }
+  .header-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1.15rem; padding: 0.75rem 1.25rem; max-width: 1300px; margin: 0 auto; }
+  .brand-group { display: inline-flex; align-items: center; gap: 0.6rem; justify-self: start; }
+  .brand-lockup { display: inline-flex; align-items: center; }
+  #logo { display: block; width: clamp(8rem, 14vw, 11.5rem); height: auto; }
+  .discord-btn { display: inline-flex; align-items: center; justify-content: center; width: 2.15rem; height: 2.15rem; flex: 0 0 auto; border-radius: 50%; background: linear-gradient(135deg, rgba(88, 101, 242, 0.35), rgba(64, 78, 237, 0.35)); border: 1px solid rgba(88, 101, 242, 0.35); color: #fff; text-decoration: none; transition: background 0.2s, transform 0.2s; }
+  .discord-btn:hover { background: linear-gradient(135deg, rgba(88, 101, 242, 0.5), rgba(64, 78, 237, 0.5)); transform: translateY(-1px); }
+  .discord-btn svg { width: 1.25rem; height: 1.25rem; display: block; }
+  .header-actions { display: flex; align-items: center; gap: 0.65rem; justify-self: end; }
+  .action-chip { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.15rem; padding: 0.4rem 0.8rem; border: 1px solid #383838; border-radius: 999px; color: #ddd; font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-decoration: none; text-transform: uppercase; }
+  .action-chip.accent { background: var(--red); border-color: var(--red); color: #080808; }
+
+  .primary-nav { border-top: 1px solid #181818; width: 100%; }
+  .nav-inner { display: flex; align-items: center; justify-content: center; gap: clamp(1rem, 3vw, 3rem); overflow-x: auto; padding: 0 1.25rem; width: 100%; max-width: 1320px; margin: 0 auto; }
+  .nav-link { position: relative; flex: 0 0 auto; padding: 0.75rem 0.1rem 0.68rem; color: #d4d4d4; font-family: 'Barlow Condensed', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-decoration: none; text-transform: uppercase; }
+  .nav-link:hover { color: var(--red); }
+  .nav-link.active::after { content: ''; position: absolute; right: 0; bottom: 0; left: 0; height: 2px; background: var(--red); }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 2rem 1.25rem 4rem; min-height: 60vh; }
+
+  .playlist-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; border-bottom: 1px solid #1a1a1a; padding-bottom: 1.25rem; margin-bottom: 1.5rem; }
+  .playlist-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1; letter-spacing: 0.04em; }
+  .playlist-owner { margin-top: 0.5rem; color: #aaa; font-size: 0.9rem; }
+  .playlist-owner a { color: var(--red); text-decoration: none; }
+  .playlist-owner a:hover { text-decoration: underline; }
+  .playlist-meta { margin-top: 0.35rem; font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: #777; }
+  .playlist-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+  .playlist-action { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.45rem 0.8rem; background: transparent; border: 1px solid #383838; border-radius: 999px; color: #ddd; font-family: 'Barlow Condensed', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  .playlist-action:hover { border-color: var(--red); color: var(--red); }
+  .playlist-action.accent { background: var(--red); border-color: var(--red); color: #080808; }
+  .playlist-action:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .track-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+  .track-card-wrap { display: flex; flex-direction: column; }
+  .track-card { background: #080808; border: 1px solid #1d1d1d; border-radius: 2px; overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: #f0ece4; transition: border-color 0.2s, transform 0.2s; flex: 1; }
+  .track-card:hover { border-color: var(--red-dim); transform: translateY(-2px); background: #111; }
+  .thumb-wrap { position: relative; width: 100%; padding-bottom: 56.25%; height: 0; background: #000; overflow: hidden; }
+  .thumb-wrap img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s; }
+  .track-card:hover .thumb-wrap img { transform: scale(1.04); }
+  .track-header { display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.65rem 0.75rem 0.85rem; border-top: 1px solid #181818; }
+  .card-rank { color: var(--red); font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem; line-height: 1; flex-shrink: 0; opacity: 0.8; }
+  .track-meta { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+  .card-title { order: 2; font-family: 'Barlow Condensed', sans-serif; font-size: 0.92rem; font-weight: 700; text-transform: uppercase; }
+  .card-artist { order: 1; margin: 0 0 0.25rem; font-size: 0.68rem; text-transform: uppercase; color: #a2a2a2; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0.75rem; background: #0a0a0a; border: 1px solid #1d1d1d; border-top: none; }
+  .added-by { font-size: 0.64rem; color: #777; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .added-by a { color: #aaa; text-decoration: none; }
+  .added-by a:hover { color: var(--red); }
+  .remove-track-btn { flex-shrink: 0; padding: 0.22rem 0.45rem; background: transparent; border: 1px solid #3a3a3a; border-radius: 2px; color: #999; font-family: 'Barlow Condensed', sans-serif; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; cursor: pointer; }
+  .remove-track-btn:hover { border-color: #ff5555; color: #ff5555; }
+
+  .add-track-box { position: relative; margin-bottom: 1.5rem; max-width: 30rem; }
+  .add-track-search { width: 100%; padding: 0.65rem 0.85rem; background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 999px; color: var(--white); font: inherit; font-size: 0.85rem; outline: none; }
+  .add-track-search:focus { border-color: var(--red); }
+  .add-track-results { display: none; position: absolute; top: calc(100% + 0.4rem); left: 0; right: 0; z-index: 50; background: #0c0c0c; border: 1px solid #2a2a2a; border-top: 2px solid var(--red); max-height: 20rem; overflow-y: auto; }
+  .add-track-results.open { display: block; }
+  .add-track-result { display: block; width: 100%; padding: 0.65rem 0.85rem; background: none; border: none; border-top: 1px solid #161616; color: #eee; text-align: left; cursor: pointer; }
+  .add-track-result:hover { background: rgba(255, 153, 0, 0.08); }
+  .add-track-result strong { display: block; font-size: 0.84rem; font-weight: 600; }
+  .add-track-result span { display: block; margin-top: 0.1rem; font-size: 0.68rem; color: #888; }
+
+  .state-box { padding: 4rem 1rem; text-align: center; }
+  .state-box h1 { font-family: 'Bebas Neue', sans-serif; font-size: 2.4rem; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+  .state-box p { color: #999; margin-bottom: 1.2rem; }
+  .state-box .icon { font-size: 2rem; margin-bottom: 1rem; color: var(--red); }
+
+  footer { background: #000; text-align: center; padding: 2rem; font-size: 0.75rem; color: #ccc; letter-spacing: 0.1em; border-top: 1px solid var(--border); }
+  .tagline { font-family: 'Barlow Condensed', sans-serif; font-size: 0.8rem; letter-spacing: 0.32em; text-transform: uppercase; color: var(--red); }
+
+  @media (max-width: 780px) {
+    .header-main { grid-template-columns: 1fr auto; gap: 0.5rem; padding: 0.65rem 0.75rem; }
+    .header-actions { gap: 0.35rem; }
+    .action-chip { padding: 0.35rem 0.55rem; font-size: 0.62rem; }
+    main { padding: 1.5rem 0.75rem 3rem; }
+  }
+</style>
+<link rel="stylesheet" href="/css/search.css" />
+<script src="/js/search-clear.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="header-main">
+      <div class="brand-group">
+        <a class="brand-lockup" href="/" aria-label="PhonkHub home">
+          <img id="logo" src="https://i.ibb.co/FbnNpjpp/phonk-Hub.png" alt="PhonkHub Logo" />
+        </a>
+        <a class="discord-btn" href="https://discord.gg/b7gQNCpjy4" target="_blank" rel="noopener noreferrer" aria-label="Join our Discord" title="Join our Discord">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.058a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.029ZM8.02 15.331c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg>
+        </a>
+      </div>
+      <div></div>
+      <div class="header-actions" id="headerActions"></div>
+    </div>
+    <nav class="primary-nav" aria-label="Primary navigation">
+      <div class="nav-inner">
+        <a class="nav-link" href="/">Home</a>
+        <a class="nav-link" href="/forums">Forums</a>
+        <a class="nav-link" href="/library">Library</a>
+        <a class="nav-link" href="/download">App</a>
+        <a class="nav-link" href="/about">About</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="state-box"><p>Loading playlist...</p></div>
+  </main>
+
+  <footer>
+    <p><span class="tagline">New Tracks Added Periodically</span><br />&nbsp;<br />
+      &copy; 2026 PhonkHub &nbsp;·&nbsp; Property Of ¥GoyMafia¥&trade; &nbsp;·&nbsp; All Rights To The Respective Artists</p>
+  </footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var currentUser = null;
+  var state = { id: null, data: null, revision: null };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function api(path, options) {
+    return fetch(path, Object.assign({ credentials: 'include' }, options || {}));
+  }
+
+  function toast(message) {
+    var el = document.createElement('div');
+    el.textContent = message;
+    el.style.cssText = 'position:fixed;left:50%;bottom:2rem;transform:translateX(-50%);z-index:9999;' +
+      'background:#1a1a1a;border:1px solid #ff9900;color:#f0ece4;padding:0.7rem 1.1rem;' +
+      'font-family:Barlow Condensed,sans-serif;font-size:0.8rem;letter-spacing:0.06em;text-transform:uppercase;';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2200);
+  }
+
+  function getId() {
+    var match = window.location.pathname.match(/^\/playlist\/(\d+)/);
+    if (match) return parseInt(match[1], 10);
+    var param = new URLSearchParams(window.location.search).get('id');
+    return param ? parseInt(param, 10) : null;
+  }
+
+  async function initHeader() {
+    var actions = document.getElementById('headerActions');
+    if (!actions) return;
+    try {
+      var res = await api('/api/auth?action=me');
+      var data = await res.json();
+      currentUser = data.user || null;
+    } catch (err) { currentUser = null; }
+
+    if (currentUser) {
+      var userChip = document.createElement('a');
+      userChip.className = 'action-chip';
+      userChip.href = '/@' + currentUser.username;
+      userChip.textContent = currentUser.display_name || currentUser.username;
+
+      var logout = document.createElement('a');
+      logout.className = 'action-chip accent';
+      logout.href = '#';
+      logout.textContent = 'Log Out';
+      logout.addEventListener('click', async function (e) {
+        e.preventDefault();
+        await api('/api/auth?action=logout', { method: 'POST' });
+        window.location.href = '/';
+      });
+
+      actions.appendChild(userChip);
+      actions.appendChild(logout);
+    } else {
+      var login = document.createElement('a');
+      login.className = 'action-chip';
+      login.href = '/login';
+      login.textContent = 'Log In';
+      var signup = document.createElement('a');
+      signup.className = 'action-chip accent';
+      signup.href = '/signup';
+      signup.textContent = 'Sign Up';
+      actions.appendChild(login);
+      actions.appendChild(signup);
+    }
+  }
+
+  async function load(force) {
+    var main = document.getElementById('main');
+    try {
+      var res = await api('/api/playlists?action=view&id=' + state.id);
+      var data = await res.json();
+
+      if (!res.ok) {
+        main.innerHTML = '<div class="state-box">' +
+          '<div class="icon">🔒</div>' +
+          '<h1>' + (res.status === 403 ? 'Private Playlist' : 'Playlist Not Found') + '</h1>' +
+          '<p>' + esc(data.error || 'This playlist is not available.') + '</p>' +
+          '<a class="playlist-action accent" href="/library">Go to Library</a>' +
+        '</div>';
+        return;
+      }
+
+      if (!force && state.data && data.revision === state.revision) return;
+      state.data = data;
+      state.revision = data.revision;
+      render(data);
+    } catch (err) {
+      main.innerHTML = '<div class="state-box"><h1>Error</h1><p>Could not load this playlist.</p></div>';
+    }
+  }
+
+  function actionsHtml(data) {
+    var p = data.playlist;
+    var html = '';
+
+    if (Number(p.is_public) === 1) {
+      html += '<button class="playlist-action" data-action="copy">Share</button>';
+    } else {
+      html += '<button class="playlist-action" data-action="copy" disabled title="Make this playlist public in your library to share it">Share</button>';
+    }
+
+    if (data.is_owner) {
+      html += '<a class="playlist-action" href="/library">Manage in Library</a>';
+    } else if (data.is_saved) {
+      html += '<button class="playlist-action" data-action="unsave">Remove from Library</button>';
+    } else if (currentUser) {
+      html += '<button class="playlist-action accent" data-action="save">Save to Library</button>';
+    } else {
+      html += '<a class="playlist-action accent" href="/login">Log in to save</a>';
+    }
+
+    return html;
+  }
+
+  function render(data) {
+    var p = data.playlist;
+    var tracks = data.tracks || [];
+    var ownerName = p.owner.display_name || p.owner.username;
+    var ownerHref = '/@' + encodeURIComponent(p.owner.username);
+
+    var html = '<div class="playlist-head">' +
+      '<div>' +
+        '<h1 class="playlist-title">' + esc(p.name) + '</h1>' +
+        '<div class="playlist-owner">by <a href="' + ownerHref + '">' + esc(ownerName) + '</a></div>' +
+        '<div class="playlist-meta">' + tracks.length + ' track' + (tracks.length === 1 ? '' : 's') +
+          ' · ' + (Number(p.is_public) === 1 ? 'Public' : 'Private') + '</div>' +
+      '</div>' +
+      '<div class="playlist-actions">' + actionsHtml(data) + '</div>' +
+    '</div>';
+
+    if (data.is_editable) {
+      html += '<div class="add-track-box">' +
+        '<input id="addTrackSearch" class="add-track-search" type="search" placeholder="Search tracks to add..." autocomplete="off" />' +
+        '<div id="addTrackResults" class="add-track-results"></div>' +
+      '</div>';
+    }
+
+    if (tracks.length === 0) {
+      html += '<div class="state-box"><p>This playlist is empty.</p></div>';
+    } else {
+      html += '<div class="track-grid">' + tracks.map(function (t) {
+        var addedBy = t.added_by_username
+          ? 'Added by <a href="/@' + encodeURIComponent(t.added_by_username) + '">@' + esc(t.added_by_username) + '</a>'
+          : 'Added by unknown';
+
+        return '<div class="track-card-wrap" data-track-id="' + t.id + '">' +
+          '<a class="track-card" href="/track/' + encodeURIComponent(t.youtube_id) + '">' +
+            '<div class="thumb-wrap"><img loading="lazy" src="https://i.ytimg.com/vi/' + encodeURIComponent(t.youtube_id) + '/hqdefault.jpg" alt="' + esc(t.title) + '"></div>' +
+            '<div class="track-header">' +
+              '<span class="card-rank">' + t.position + '</span>' +
+              '<div class="track-meta">' +
+                '<div class="card-title">' + esc(t.title) + '</div>' +
+                '<div class="card-artist">' + esc(t.artist) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</a>' +
+          '<div class="card-footer">' +
+            '<span class="added-by">' + addedBy + '</span>' +
+            (t.can_remove ? '<button class="remove-track-btn" data-remove="' + t.id + '">Remove</button>' : '') +
+          '</div>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+
+    document.getElementById('main').innerHTML = html;
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-action]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var action = btn.getAttribute('data-action');
+        if (action === 'copy') copyShare();
+        if (action === 'save') save();
+        if (action === 'unsave') unsave();
+      });
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-remove]'), function (btn) {
+      btn.addEventListener('click', function () {
+        removeTrack(parseInt(btn.getAttribute('data-remove'), 10));
+      });
+    });
+
+    var addInput = document.getElementById('addTrackSearch');
+    if (addInput) setupAddSearch(addInput);
+  }
+
+  function copyShare() {
+    var url = window.location.origin + '/playlist/' + state.id;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () {
+        toast('Share link copied');
+      }).catch(function () {
+        window.prompt('Copy this playlist link:', url);
+      });
+    } else {
+      window.prompt('Copy this playlist link:', url);
+    }
+  }
+
+  async function save() {
+    if (!currentUser) { window.location.href = '/login'; return; }
+    var res = await api('/api/playlists?action=save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: state.id })
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) { alert(data.error || 'Could not save playlist'); return; }
+    toast('Playlist saved to your library');
+    load(true);
+  }
+
+  async function unsave() {
+    if (!confirm('Remove this playlist from your library?')) return;
+    var res = await api('/api/playlists?action=unsave', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: state.id })
+    });
+    if (!res.ok) { alert('Could not remove playlist'); return; }
+    load(true);
+  }
+
+  async function toggleTrack(trackId) {
+    var res = await api('/api/playlists?action=toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playlist_id: state.id, track_id: trackId })
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) { alert(data.error || 'Could not update playlist'); return false; }
+    return true;
+  }
+
+  async function removeTrack(trackId) {
+    if (await toggleTrack(trackId)) load(true);
+  }
+
+  var addTimer = null;
+  var addController = null;
+
+  function setupAddSearch(input) {
+    var results = document.getElementById('addTrackResults');
+    if (window.PHSearchClear) window.PHSearchClear.attach(input);
+
+    input.addEventListener('input', function () {
+      clearTimeout(addTimer);
+      var q = input.value.trim();
+
+      if (q.length < 2) {
+        results.classList.remove('open');
+        results.innerHTML = '';
+        return;
+      }
+
+      addTimer = setTimeout(function () {
+        if (addController) addController.abort();
+        addController = new AbortController();
+
+        fetch('/api/search?type=tracks&q=' + encodeURIComponent(q), { signal: addController.signal })
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            if (!data || input.value.trim() !== q) return;
+            var existingIds = (state.data && state.data.tracks ? state.data.tracks : []).map(function (t) {
+              return Number(t.id);
+            });
+            var tracks = (data.tracks || []).filter(function (t) {
+              return existingIds.indexOf(Number(t.id)) === -1;
+            });
+            results.innerHTML = tracks.length === 0
+              ? '<div style="padding:0.8rem;color:#777;font-size:0.78rem;">No tracks found</div>'
+              : tracks.map(function (t) {
+                  return '<button class="add-track-result" data-add="' + t.id + '">' +
+                    '<strong>' + esc(t.title) + '</strong><span>' + esc(t.artist) + '</span></button>';
+                }).join('');
+            results.classList.add('open');
+
+            Array.prototype.forEach.call(results.querySelectorAll('[data-add]'), function (btn) {
+              btn.addEventListener('click', async function () {
+                if (await toggleTrack(parseInt(btn.getAttribute('data-add'), 10))) {
+                  input.value = '';
+                  results.classList.remove('open');
+                  results.innerHTML = '';
+                  load(true);
+                }
+              });
+            });
+          })
+          .catch(function (err) { if (err && err.name === 'AbortError') return; });
+      }, 250);
+    });
+
+    document.addEventListener('click', function (event) {
+      if (!input.parentElement.contains(event.target)) results.classList.remove('open');
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.id) load();
+  });
+  window.addEventListener('focus', function () {
+    if (state.id) load();
+  });
+  (async function boot() {
+    state.id = getId();
+    await initHeader();
+
+    if (!state.id) {
+      document.getElementById('main').innerHTML = '<div class="state-box"><h1>Playlist Not Found</h1><p>This URL is missing a playlist ID.</p></div>';
+      return;
+    }
+
+    load(true);
+  })();
+})();
+</script>
+</body>
+</html>

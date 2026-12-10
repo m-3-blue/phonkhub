@@ -506,6 +506,7 @@
     pointer-events: none;
   }
 </style>
+<link rel="stylesheet" href="/css/search.css" />
 </head>
 
 <body>
@@ -521,7 +522,7 @@
       </div>
       <label class="search-box" role="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>
-        <input type="search" placeholder="Search PhonkHub" aria-label="Search tracks" readonly onfocus="this.blur()" />
+        <input type="search" placeholder="Search forums" aria-label="Search forums" data-search-scope="forum" />
       </label>
       <div class="header-actions" id="headerActions"></div>
     </div>
@@ -634,7 +635,7 @@
   var currentSlug = getSlugFromPath();
   var currentUser = null;
 
-  (async function () {
+  var authReady = (async function () {
     var actions = document.getElementById('headerActions');
     if (!actions) return;
     try {
@@ -693,6 +694,8 @@
         var groupCats = categories.filter(function(c) { return c.group_name === g.name; });
         return sidebarGroupHtml(g, groupCats);
       }).join('');
+
+      await authReady;
 
       var newThreadBtnHtml = '';
       var canPost = currentUser && (!category.admin_only || currentUser.is_admin);
@@ -819,5 +822,7 @@ l.parentNode.insertBefore(s, l);
       .catch(err => console.error('Lockdown check failed:', err));
   </script>
 
+<script src="/js/search-clear.js" defer></script>
+<script src="/js/search.js" defer></script>
 </body>
 </html>
