@@ -16,10 +16,10 @@ const LETTER_EQUIVALENTS = {
   f: 'f',
   g: 'g69',
   h: 'hн',
-  i: 'i1!|lіι',
+  i: 'i1!|іι',
   j: 'jј',
   k: 'kкκ',
-  l: 'l1|iі',
+  l: 'l1|',
   m: 'mмμ',
   n: 'nпη',
   o: 'o0оο',
@@ -172,15 +172,11 @@ const BLOCKED_TERMS = [
   'batshit*',
   'apeshit*',
   'chickenshit*',
-  'crap*',
   'piss*',
   'bitch*',
   'btch*', // b*tch
   'sonofabitch*',
   'cunt*',
-  'cnt*', // c*nt
-  'ass',
-  'asses',
   'asshole*',
   'asshat*',
   'asswipe*',
@@ -196,14 +192,6 @@ const BLOCKED_TERMS = [
   'hardass*',
   'fatass*',
   'lardass*',
-  'damn*',
-  'dammit',
-  'damnit',
-  'goddamn*',
-  'goddammit',
-  'hell',
-  'arse',
-  'arses',
   'arsehole*',
   'arsehat*',
   'prick',
@@ -279,6 +267,12 @@ const EMBEDDED_TERMS = [
   'kike',
 ];
 
+// Evasions that need a visible separator so they do not collide with ordinary
+// shorthand (for example, "cnt" for "can't").
+const MASKED_ONLY_PATTERNS = [
+  { raw: 'c*nt', pattern: /(?<!\p{L})c[^\p{L}]+n[^\p{L}]*t/u },
+];
+
 // innocent words that happen to contain an embedded term
 const ALLOWED_EMBEDDED_TOKENS = new Set([
   'snigger',
@@ -329,21 +323,23 @@ function buildPattern(rawTerm, options) {
   return new RegExp(`(?<!\\p{L})${body}${suffixOpen ? '' : '(?!\\p{L})'}`, 'u');
 }
 
-const TERM_PATTERNS = BLOCKED_TERMS.map((raw) =>
-  buildPattern(raw, {
+const TERM_PATTERNS = BLOCKED_TERMS.map((raw) => ({
+  raw,
+  pattern: buildPattern(raw, {
     boundaries: true,
     separators: true,
     suffixOpen: raw.endsWith('*'),
-  })
-);
+  }),
+}));
 
-const EMBEDDED_PATTERNS = EMBEDDED_TERMS.map((raw) =>
-  buildPattern(raw, {
+const EMBEDDED_PATTERNS = EMBEDDED_TERMS.map((raw) => ({
+  raw,
+  pattern: buildPattern(raw, {
     boundaries: false,
     separators: false,
     suffixOpen: true,
-  })
-);
+  }),
+}));
 
 function normalizeText(value) {
   if (typeof value !== 'string' || value.length === 0) return '';
@@ -380,41 +376,54 @@ function stripAllowedBoundaryWords(text) {
   );
 }
 
-function matchesTerm(text) {
-  for (const pattern of TERM_PATTERNS) {
-    if (pattern.test(text)) return true;
+function findTermMatch(text) {
+  const sanitized = stripAllowedBoundaryWords(text);
+  for (const { raw, pattern } of MASKED_ONLY_PATTERNS) {
+    if (pattern.test(sanitized)) return raw;
   }
-  return false;
+  for (const { raw, pattern } of TERM_PATTERNS) {
+    if (pattern.test(sanitized)) return raw;
+  }
+  return null;
 }
 
-function matchesEmbedded(text) {
+function findEmbeddedMatch(text) {
   const tokens = text.split(/\s+/);
   for (const token of tokens) {
     if (!token) continue;
     const lettersOnly = token.replace(/[^a-z]/g, '');
     if (lettersOnly && ALLOWED_EMBEDDED_TOKENS.has(lettersOnly)) continue;
 
-    for (const pattern of EMBEDDED_PATTERNS) {
-      if (pattern.test(token)) return true;
+    for (const { raw, pattern } of EMBEDDED_PATTERNS) {
+      if (pattern.test(token)) return raw;
     }
   }
-  return false;
+  return null;
 }
 
-export function containsDisallowedLanguage(...values) {
+export function findDisallowedTerm(...values) {
   for (const value of values) {
     if (Array.isArray(value)) {
-      if (containsDisallowedLanguage(...value)) return true;
+      const found = findDisallowedTerm(...value);
+      if (found) return found;
       continue;
     }
     if (value && typeof value === 'object') {
-      if (containsDisallowedLanguage(...Object.values(value))) return true;
+      const found = findDisallowedTerm(...Object.values(value));
+      if (found) return found;
       continue;
     }
 
     const text = normalizeText(value);
     if (!text) continue;
-    if (matchesTerm(stripAllowedBoundaryWords(text)) || matchesEmbedded(text)) return true;
+    const termMatch = findTermMatch(text);
+    if (termMatch) return termMatch;
+    const embeddedMatch = findEmbeddedMatch(text);
+    if (embeddedMatch) return embeddedMatch;
   }
-  return false;
+  return null;
+}
+
+export function containsDisallowedLanguage(...values) {
+  return findDisallowedTerm(...values) !== null;
 }

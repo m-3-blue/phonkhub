@@ -228,13 +228,16 @@ async function handler(req, res) {
 
       // 1. Fetch the user from the database FIRST
       const result = await client.execute({
-        sql: 'SELECT id, username, display_name, password_hash, is_admin, is_booster FROM users WHERE username = ? OR email = ?',
+        sql: 'SELECT id, username, display_name, password_hash, is_admin, is_booster, is_banned FROM users WHERE username = ? OR email = ?',
         args: [username, username],
       });
 
       if (result.rows.length === 0) return res.status(401).json({ error: 'Invalid username or password' });
 
       const user = result.rows[0];
+      if (user.is_banned == 1 || user.is_banned === true) {
+        return res.status(403).json({ error: 'This account has been banned.' });
+      }
       
       // 2. Verify the password
       const ok = await bcrypt.compare(password, user.password_hash);
@@ -278,7 +281,7 @@ async function handler(req, res) {
       if (!token) return res.status(200).json({ user: null });
 
       const result = await client.execute({
-        sql: `SELECT u.id, u.username, u.display_name, u.is_admin, u.is_booster, s.expires_at
+        sql: `SELECT u.id, u.username, u.display_name, u.is_admin, u.is_booster, u.is_banned, s.expires_at
               FROM sessions s
               JOIN users u ON u.id = s.user_id
               WHERE s.token = ?`,
@@ -291,6 +294,12 @@ async function handler(req, res) {
       }
 
       const row = result.rows[0];
+
+      if (row.is_banned == 1 || row.is_banned === true) {
+        await client.execute({ sql: 'DELETE FROM sessions WHERE token = ?', args: [token] });
+        clearSessionCookie(res);
+        return res.status(200).json({ user: null });
+      }
 
       if (new Date(row.expires_at) < new Date()) {
         await client.execute({ sql: 'DELETE FROM sessions WHERE token = ?', args: [token] });
