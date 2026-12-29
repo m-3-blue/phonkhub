@@ -1,4 +1,5 @@
 import { createClient } from '@libsql/client/web';
+import { containsDisallowedLanguage, DISALLOWED_LANGUAGE_ERROR, DISALLOWED_LANGUAGE_CODE } from '../_moderation.js';
 
 const SESSION_COOKIE = 'ph_session';
 const MAX_TITLE = 200;
@@ -144,6 +145,9 @@ async function handler(req, res) {
       if (typeof body !== 'string' || body.trim().length === 0) return res.status(400).json({ error: 'Body required' });
       if (body.trim().length > MAX_BODY) return res.status(400).json({ error: 'Body too long (max ' + MAX_BODY + ' chars)' });
       if (containsUrl(title) || containsUrl(body)) return res.status(400).json({ error: 'Links are not allowed' });
+      if (containsDisallowedLanguage(title, body)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const catResult = await client.execute({ sql: 'SELECT id, admin_only FROM forum_categories WHERE slug = ?', args: [category_slug] });
       if (catResult.rows.length === 0) return res.status(404).json({ error: 'Category not found' });
@@ -168,6 +172,9 @@ async function handler(req, res) {
       if (typeof body !== 'string' || body.trim().length === 0) return res.status(400).json({ error: 'Body required' });
       if (body.trim().length > MAX_BODY) return res.status(400).json({ error: 'Body too long (max ' + MAX_BODY + ' chars)' });
       if (containsUrl(body)) return res.status(400).json({ error: 'Links are not allowed' });
+      if (containsDisallowedLanguage(body)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const threadResult = await client.execute({
         sql: `SELECT t.id, c.admin_only FROM forum_threads t JOIN forum_categories c ON c.id = t.category_id WHERE t.id = ?`,
@@ -203,6 +210,9 @@ async function handler(req, res) {
       if (typeof body !== 'string' || body.trim().length === 0) return res.status(400).json({ error: 'Body required' });
       if (body.trim().length > MAX_BODY) return res.status(400).json({ error: 'Body too long' });
       if (containsUrl(title) || containsUrl(body)) return res.status(400).json({ error: 'Links are not allowed' });
+      if (containsDisallowedLanguage(title, body)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const check = await client.execute({ sql: 'SELECT user_id FROM forum_threads WHERE id = ?', args: [threadId] });
       if (check.rows.length === 0) return res.status(404).json({ error: 'Thread not found' });
@@ -221,6 +231,9 @@ async function handler(req, res) {
       if (typeof body !== 'string' || body.trim().length === 0) return res.status(400).json({ error: 'Body required' });
       if (body.trim().length > MAX_BODY) return res.status(400).json({ error: 'Body too long' });
       if (containsUrl(body)) return res.status(400).json({ error: 'Links are not allowed' });
+      if (containsDisallowedLanguage(body)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const check = await client.execute({ sql: 'SELECT user_id FROM forum_replies WHERE id = ?', args: [replyId] });
       if (check.rows.length === 0) return res.status(404).json({ error: 'Reply not found' });

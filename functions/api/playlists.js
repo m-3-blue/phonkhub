@@ -1,4 +1,5 @@
 import { createClient } from '@libsql/client/web';
+import { containsDisallowedLanguage, DISALLOWED_LANGUAGE_ERROR, DISALLOWED_LANGUAGE_CODE } from '../_moderation.js';
 
 const SESSION_COOKIE = 'ph_session';
 
@@ -282,6 +283,9 @@ async function handler(req, res) {
       }
       if (name.trim().length > 50) {
         return res.status(400).json({ error: 'Name too long' });
+      }
+      if (containsDisallowedLanguage(name)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
       }
 
       const result = await client.execute({

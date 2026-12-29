@@ -1,4 +1,5 @@
 import { createClient } from '@libsql/client/web';
+import { containsDisallowedLanguage, DISALLOWED_LANGUAGE_ERROR, DISALLOWED_LANGUAGE_CODE } from '../_moderation.js';
 
 const SESSION_COOKIE = 'ph_session';
 const MAX_BIO = 200;
@@ -269,6 +270,10 @@ async function handler(req, res) {
             finalSocials[platform] = link;
           }
         }
+      }
+
+      if (containsDisallowedLanguage(finalDisplayName, finalBio, finalSocials)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
       }
 
       let finalAccent = DEFAULT_ACCENT;

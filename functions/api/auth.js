@@ -1,6 +1,7 @@
 import { createClient } from '@libsql/client/web';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
+import { containsDisallowedLanguage, DISALLOWED_LANGUAGE_ERROR, DISALLOWED_LANGUAGE_CODE } from '../_moderation.js';
 
 const SESSION_COOKIE = 'ph_session';
 const SESSION_DAYS = 30;
@@ -175,6 +176,9 @@ async function handler(req, res) {
       if (!isValidUsername(username)) return res.status(400).json({ error: 'Username must be 3-20 characters, letters/numbers/underscores only' });
       if (!isValidEmail(email)) return res.status(400).json({ error: 'Invalid email' });
       if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
+      if (containsDisallowedLanguage(username, display_name)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const existing = await client.execute({
         sql: 'SELECT id, username, email FROM users WHERE username = ? OR email = ?',

@@ -1,4 +1,5 @@
 import { createClient } from '@libsql/client/web';
+import { containsDisallowedLanguage, DISALLOWED_LANGUAGE_ERROR, DISALLOWED_LANGUAGE_CODE } from '../_moderation.js';
 
 const SESSION_COOKIE = 'ph_session';
 const MAX_BODY = 100;
@@ -202,6 +203,9 @@ async function handler(req, res) {
       if (typeof body !== 'string' || body.trim().length === 0) return res.status(400).json({ error: 'Comment cannot be empty' });
       if (body.trim().length > MAX_BODY) return res.status(400).json({ error: 'Max ' + MAX_BODY + ' characters' });
       if (containsUrl(body)) return res.status(400).json({ error: 'Links are not allowed in comments' });
+      if (containsDisallowedLanguage(body)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const trackExists = await client.execute({ sql: 'SELECT id FROM tracks WHERE id = ?', args: [trackId] });
       if (trackExists.rows.length === 0) return res.status(404).json({ error: 'Track not found' });
@@ -272,6 +276,9 @@ async function handler(req, res) {
       if (typeof body !== 'string' || body.trim().length === 0) return res.status(400).json({ error: 'Comment cannot be empty' });
       if (body.trim().length > MAX_BODY) return res.status(400).json({ error: 'Max ' + MAX_BODY + ' characters' });
       if (containsUrl(body)) return res.status(400).json({ error: 'Links are not allowed in comments' });
+      if (containsDisallowedLanguage(body)) {
+        return res.status(400).json({ error: DISALLOWED_LANGUAGE_ERROR, code: DISALLOWED_LANGUAGE_CODE });
+      }
 
       const check = await client.execute({ sql: 'SELECT user_id FROM comments WHERE id = ?', args: [commentId] });
       if (check.rows.length === 0) return res.status(404).json({ error: 'Comment not found' });
