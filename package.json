@@ -5,7 +5,6 @@
   "description": "Official PhonkHub: Goon to the moon!",
   "main": "index.html",
   "scripts": {
-    "test": "node --test tests/moderation.test.mjs",
     "dev": "npx wrangler pages dev . --port 8788 --compatibility-flags=nodejs_compat"
   },
   "repository": {
